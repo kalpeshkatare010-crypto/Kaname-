@@ -1,0 +1,27 @@
+{
+  "name": "kaname",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kaname (要) — learn Japanese kana the calligraphy way. Web + Android.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "android:add": "cap add android",
+    "android:sync": "vite build && cap sync android",
+    "fonts": "python3 scripts/subset_fonts.py"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.3.7",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.3.7",
+    "@capacitor/haptics": "^8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.3.7",
+    "vite": "^6.3.5"
+  }
+}

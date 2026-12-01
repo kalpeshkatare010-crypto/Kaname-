@@ -9,11 +9,9 @@ from fontTools import subset
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "fonts"
 FONTS = {
-    "yuji-syuku.woff2": ("@expo-google-fonts/yuji-syuku", "YujiSyuku_400Regular.ttf"),
-    "shippori-mincho-700.woff2": ("@expo-google-fonts/shippori-mincho", "ShipporiMincho_700Bold.ttf"),
-    "shippori-mincho-800.woff2": ("@expo-google-fonts/shippori-mincho", "ShipporiMincho_800ExtraBold.ttf"),
-    "zen-kaku-400.woff2": ("@expo-google-fonts/zen-kaku-gothic-new", "ZenKakuGothicNew_400Regular.ttf"),
-    "zen-kaku-700.woff2": ("@expo-google-fonts/zen-kaku-gothic-new", "ZenKakuGothicNew_700Bold.ttf"),
+    "zen-maru-500.woff2": ("@expo-google-fonts/zen-maru-gothic", "ZenMaruGothic_500Medium.ttf"),
+    "zen-maru-700.woff2": ("@expo-google-fonts/zen-maru-gothic", "ZenMaruGothic_700Bold.ttf"),
+    "zen-maru-900.woff2": ("@expo-google-fonts/zen-maru-gothic", "ZenMaruGothic_900Black.ttf"),
 }
 
 def used_chars():

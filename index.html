@@ -3,89 +3,148 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c2f4b">
-<meta name="description" content="Kaname (要) — learn Japanese hiragana, katakana and first words the calligraphy way.">
+<meta name="theme-color" content="#f3efea">
+<meta name="description" content="Kaname (要) — learn Japanese hiragana, katakana and first words, little by little.">
 <title>Kaname</title>
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./src/style.css">
+<script>try{var t=JSON.parse(localStorage.getItem("kaname.v1")||"{}").theme;if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5"/></filter></svg>
+<!-- Kana-chan, the mascot: a soft blob with two eyes -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="blob" viewBox="0 0 200 180"><path d="M100 8c44 0 88 22 92 70 4 50-34 96-96 94C38 170 4 138 8 88 12 36 52 8 100 8z"/></symbol>
+  <symbol id="blob2" viewBox="0 0 200 180"><path d="M96 12c50-6 98 30 96 82-2 48-46 80-98 76C42 166 6 134 10 86 14 46 46 18 96 12z"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="flame" viewBox="0 0 24 24"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z" fill="currentColor"/></symbol>
+</svg>
 
-<header><div class="bar">
-  <div class="brand"><span class="seal jp">要</span><div><b class="jp">Kaname</b><small class="jp">かなめ · learn kana by hand</small></div></div>
-  <div class="pill" title="Day streak"><svg viewBox="0 0 24 24" fill="#e8a24a" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-9.5z"/></svg><span id="streak">0</span></div>
-  <div class="pill" title="Total XP"><span id="xp">0</span>&nbsp;XP</div>
-</div></header>
+<div class="vert" aria-hidden="true">要</div>
+
+<header class="top">
+  <div class="logo">
+    <span class="mini"><svg><use href="#blob"/></svg><i></i><i></i></span>
+    <div><b>かなめ</b><small>KANAME</small></div>
+  </div>
+  <div class="chips">
+    <span class="chip" title="Day streak"><svg class="ic flame"><use href="#flame"/></svg><span id="streak">0</span></span>
+    <span class="chip" title="Total XP"><span id="xp">0</span> XP</span>
+    <button class="iconbtn" id="themeBtn" aria-label="Switch theme"><svg class="ic"><use id="themeIcon" href="#moon"/></svg></button>
+  </div>
+</header>
 
 <main class="wrap">
-  <section class="today">
-    <div class="sheet"><div class="kanaBig brush" id="hero">あ</div></div>
-    <div class="enso" aria-label="Daily goal">
-      <svg viewBox="0 0 120 120" aria-hidden="true"><g filter="url(#ink)" transform="rotate(-100 60 60)"><circle cx="60" cy="60" r="48" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="ringArc" cx="60" cy="60" r="48" fill="none" stroke="var(--ink)" stroke-width="10" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302"/></g></svg>
-      <b class="jp"><span id="goalTxt">0/30</span><small>XP today</small></b>
+  <section class="hero">
+    <div class="heroArt" aria-hidden="true">
+      <svg class="b2"><use href="#blob2"/></svg>
+      <div class="pal"><svg><use href="#blob"/></svg><span class="eye"></span><span class="eye"></span></div>
+      <span class="bigk" id="hero">あ</span>
     </div>
-    <div class="txt">
-      <h2 class="jp" id="nextTitle">Hiragana 1</h2>
-      <p id="nextSub">あ か rows · about 3 minutes</p>
-      <div class="row"><button class="go" id="startBtn">Start lesson</button><button class="go alt" id="reviewBtn">Review (0)</button></div>
+    <p class="label">today · きょう</p>
+    <h1>まいにち、<br>すこしずつ。</h1>
+    <p class="lede">Little by little, every day.</p>
+    <div class="next">
+      <span class="tag" id="nextTag">ひらがな</span>
+      <div><b id="nextTitle">Hiragana 1</b><span id="nextSub">あ か rows · about 4 minutes</span></div>
+    </div>
+    <div class="row">
+      <button class="cta" id="startBtn"><span id="startTxt">Start lesson</span><i><svg><use href="#arrow"/></svg></i></button>
+      <button class="ghost" id="reviewBtn">Review (0)</button>
     </div>
   </section>
 
-  <div class="sec"><span class="k brush">道</span><h3>Your path</h3></div>
+  <section class="goal">
+    <div class="sunbox" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><defs><clipPath id="sunClip"><circle cx="50" cy="50" r="40"/></clipPath></defs>
+        <circle cx="50" cy="50" r="40" class="sunBack"/>
+        <rect id="sunFill" x="0" y="100" width="100" height="100" clip-path="url(#sunClip)" class="sunFill"/>
+      </svg>
+    </div>
+    <div class="goalTxt">
+      <p class="label">daily goal · もくひょう</p>
+      <b><span id="goalTxt">0 / 30</span> <small>XP</small></b>
+      <span id="goalMsg">Fill the sun: finish two lessons today.</span>
+    </div>
+    <span class="vk" aria-hidden="true">今日</span>
+  </section>
+
+  <div class="sec"><p class="label">lessons · レッスン</p><span></span></div>
   <div class="path" id="path"></div>
 
-  <div class="sec"><span class="k brush">表</span><h3>Kana chart</h3></div>
-  <div class="tabs" role="tablist">
-    <button class="tab on" data-chart="h" role="tab" aria-selected="true">Hiragana</button>
-    <button class="tab" data-chart="k" role="tab" aria-selected="false">Katakana</button>
+  <div class="sec"><p class="label">kana chart · ごじゅうおん</p><span></span></div>
+  <div class="seg" role="tablist" id="chartTabs">
+    <button class="on" data-chart="h" role="tab" aria-selected="true">ひらがな Hiragana</button>
+    <button data-chart="k" role="tab" aria-selected="false">カタカナ Katakana</button>
   </div>
-  <p class="hint">Tap any kana to hear it.</p>
+  <p class="hint">Tap any letter to hear it. Letters you know turn green.</p>
   <div class="chart" id="chart"></div>
 
-  <div class="sec"><span class="k brush">記録</span><h3>Your record</h3></div>
+  <div class="sec"><p class="label">your record · きろく</p><span></span></div>
   <div class="stats">
-    <div class="stat"><b class="jp" id="sLearned">0</b><span>kana &amp; words</span></div>
-    <div class="stat"><b class="jp" id="sAcc">–</b><span>accuracy</span></div>
-    <div class="stat"><b class="jp" id="sBest">0</b><span>best streak</span></div>
+    <div class="stat y"><b id="sLearned">0</b><span>letters &amp; words</span></div>
+    <div class="stat m"><b id="sAcc">–</b><span>accuracy</span></div>
+    <div class="stat p"><b id="sBest">0</b><span>best streak</span></div>
   </div>
 
-  <div class="sec"><span class="k brush">設定</span><h3>Settings</h3></div>
+  <div class="sec"><p class="label">settings · せってい</p><span></span></div>
   <div class="panel">
     <div class="setRow">
+      <div><b>Theme</b><span>Light, dark, or match your phone</span></div>
+      <div class="seg small" id="themeSeg">
+        <button data-t="light">Light</button><button data-t="dark">Dark</button><button data-t="system">Auto</button>
+      </div>
+    </div>
+    <div class="setRow">
       <div><b>Voice</b><span id="voiceName">Finding a Japanese voice…</span></div>
-      <button class="go alt sm" id="testVoice">Test</button>
+      <button class="ghost sm" id="testVoice">Test</button>
     </div>
     <div class="setRow" id="installRow" hidden>
-      <div><b>Get a female Japanese voice</b><span>Opens your phone's voice download screen. Choose Japanese, then pick a female voice.</span></div>
-      <button class="go alt sm" id="installVoice">Open</button>
+      <div><b>Get a female Japanese voice</b><span>Opens your phone's voice download screen. Choose Japanese, then a female voice.</span></div>
+      <button class="ghost sm" id="installVoice">Open</button>
     </div>
     <p class="vhelp" id="voiceHelp" hidden>No Japanese voice found. On Android: <b>Settings → Accessibility → Text-to-speech output → Google → Install voice data → Japanese</b>, then reopen Kaname.</p>
     <div class="setRow">
-      <div><b>Sound effects</b><span>Koto, taiko and stamp sounds</span></div>
-      <button class="switch" id="soundSwitch" role="switch" aria-checked="true"><i></i></button>
+      <div><b>Sound effects</b><span>Koto, taiko and wood-block sounds</span></div>
+      <button class="switch" id="soundSwitch" role="switch" aria-checked="true" aria-label="Sound effects"><i></i></button>
     </div>
     <div class="setRow">
-      <div><b>Auto-play pronunciation</b><span>Hear each kana or word after you answer</span></div>
-      <button class="switch" id="autoSwitch" role="switch" aria-checked="true"><i></i></button>
+      <div><b>Auto-play pronunciation</b><span>Hear each letter after you answer</span></div>
+      <button class="switch" id="autoSwitch" role="switch" aria-checked="true" aria-label="Auto-play pronunciation"><i></i></button>
     </div>
     <div class="setRow">
       <div><b>Reset progress</b><span>Clears XP, streak and reviews</span></div>
-      <button class="go alt sm danger" id="resetBtn">Reset</button>
+      <button class="ghost sm danger" id="resetBtn">Reset</button>
     </div>
   </div>
-  <p class="foot">Kaname · 要 means "the essential foundation". Built by Kalpesh Katare.</p>
+  <p class="foot">要 kaname · "the essential foundation" · made by Kalpesh Katare</p>
 </main>
 
 <section class="lesson" id="lesson" aria-live="polite">
-  <div class="ltop"><button class="x" id="quit" aria-label="Quit lesson">×</button><div class="prog"><i id="progBar" style="width:0"></i></div></div>
+  <div class="ltop">
+    <button class="iconbtn" id="quit" aria-label="Quit lesson">✕</button>
+    <div class="prog"><i id="progBar" style="width:0"></i></div>
+  </div>
   <div class="lbody" id="lbody"></div>
-  <div class="check" id="checkBar"><div class="in"><div class="msg" id="msg"></div><button class="go" id="checkBtn" disabled>Check</button></div></div>
+  <div class="check" id="checkBar">
+    <div class="in">
+      <div class="fb"><span class="face" id="face"><svg><use href="#blob"/></svg><i></i><i></i></span><div class="msg" id="msg"></div></div>
+      <button class="cta wide" id="checkBtn" disabled><span id="checkTxt">Check</span><i><svg><use href="#arrow"/></svg></i></button>
+    </div>
+  </div>
 </section>
 
-<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div><h3 class="jp" id="dlgTitle">Reset all progress?</h3><p>Your XP, streak and learned items will be cleared. This can't be undone.</p><div class="row"><button class="go" id="yesReset">Reset</button><button class="go alt" id="noReset">Keep it</button></div></div></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle"><div>
+  <h3 id="dlgTitle">Reset all progress?</h3>
+  <p>Your XP, streak and learned letters will be cleared. This can't be undone.</p>
+  <div class="row"><button class="cta red" id="yesReset"><span>Reset</span></button><button class="ghost" id="noReset">Keep it</button></div>
+</div></div>
 
 <script type="module" src="./src/main.js"></script>
 </body>

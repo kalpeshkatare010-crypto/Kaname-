@@ -1,18 +1,15 @@
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
-import { UNITS, ALL, HIRA, KATA, BOX, GOAL, ALT } from "./data.js";
+import { UNITS, ALL, HIRA, KATA, BOX, GOAL, ALT, HINT, sayHint } from "./data.js";
 import { sfx, setMuteSource } from "./sound.js";
 import { initSpeech, speak, onVoice, openVoiceInstall, isNative } from "./speech.js";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "kaname.v1";
-const dayStr = (d = new Date()) => {
-  const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return z.toISOString().slice(0, 10);
-};
+const dayStr = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const yesterday = () => { const y = new Date(); y.setDate(y.getDate() - 1); return dayStr(y); };
-const blank = () => ({ xp: 0, streak: 0, best: 0, last: "", today: "", todayXp: 0, done: {}, srs: {}, ok: 0, tot: 0, mute: false, auto: true });
+const blank = () => ({ xp: 0, streak: 0, best: 0, last: "", today: "", todayXp: 0, done: {}, srs: {}, seen: {}, ok: 0, tot: 0, mute: false, auto: true, theme: "system" });
 
 // ---------- state ----------
 let S = blank();
@@ -20,7 +17,7 @@ try {
   const raw = localStorage.getItem(STORE) || localStorage.getItem("kanaDojo");
   if (raw) S = Object.assign(blank(), JSON.parse(raw));
 } catch { /* fresh start */ }
-const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch { /* storage full or blocked */ } };
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch { /* storage blocked */ } };
 setMuteSource(() => S.mute);
 
 const haptic = (kind) => {
@@ -32,12 +29,27 @@ const haptic = (kind) => {
   } catch { /* no vibrator */ }
 };
 
+// ---------- theme ----------
+const darkMQ = window.matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => S.theme === "dark" || (S.theme === "system" && darkMQ.matches);
+function applyTheme() {
+  const root = document.documentElement;
+  if (S.theme === "system") delete root.dataset.theme; else root.dataset.theme = S.theme;
+  $("themeIcon").setAttribute("href", isDark() ? "#sun" : "#moon");
+  $("themeBtn").setAttribute("aria-label", isDark() ? "Switch to light theme" : "Switch to dark theme");
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", isDark() ? "#121212" : "#f3efea");
+  document.querySelectorAll("#themeSeg button").forEach((b) => b.classList.toggle("on", b.dataset.t === S.theme));
+}
+try { darkMQ.addEventListener("change", applyTheme); } catch { /* old browser */ }
+
 // ---------- helpers ----------
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const unlocked = (i) => i === 0 || !!S.done[UNITS[i - 1].id];
 const nextUnit = () => { const i = UNITS.findIndex((u) => !S.done[u.id]); return i < 0 ? UNITS.length - 1 : i; };
 const due = () => Object.keys(S.srs).filter((k) => ALL[k] && S.srs[k].due <= dayStr());
-const SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>';
+const kindOf = (it) => (it.kind === "word" ? "w" : /[゠-ヿ]/.test(it.kana) ? "k" : "h");
+const TAG = { h: "ひらがな", k: "カタカナ", w: "ことば" };
+const ICON = (id) => `<svg><use href="#${id}"/></svg>`;
 
 // ---------- home ----------
 let chartSet = "h";
@@ -46,26 +58,28 @@ function render() {
   if (S.last !== dayStr() && S.last !== yesterday()) S.streak = 0;
   $("xp").textContent = S.xp;
   $("streak").textContent = S.streak;
+
   const g = Math.min(S.todayXp, GOAL);
-  $("goalTxt").textContent = `${g}/${GOAL}`;
-  $("ringArc").setAttribute("stroke-dashoffset", 302 - (302 * g) / GOAL);
+  $("goalTxt").textContent = `${g} / ${GOAL}`;
+  $("sunFill").style.y = `${90 - (80 * g) / GOAL}px`;
+  $("goalMsg").textContent = g >= GOAL ? "Sun is full. おつかれさま — well done today!" : `${GOAL - g} XP to fill the sun today.`;
 
   const ni = nextUnit(), u = UNITS[ni];
   const allDone = UNITS.every((x) => S.done[x.id]);
-  const heroKana = u.pool[0].kana.length > 2 ? u.pool[0].kana.slice(0, 2) : u.pool[0].kana;
-  $("hero").innerHTML = heroKana + (S.todayXp >= GOAL ? '<span class="stamp">済</span>' : "");
-  $("nextTitle").textContent = allDone ? "Path complete" : u.t;
-  $("nextSub").textContent = allDone ? "Reviews keep every kana fresh." : `${u.s} · about 3 minutes`;
-  $("startBtn").textContent = allDone ? "Practise again" : S.done[u.id] ? "Practise" : "Start lesson";
+  $("hero").textContent = u.pool[0].kana.slice(0, 1);
+  $("nextTag").textContent = TAG[u.id[0]];
+  $("nextTitle").textContent = allDone ? "All lessons done" : u.t;
+  $("nextSub").textContent = allDone ? "Keep your reviews going." : `${u.s} · about 4 minutes`;
+  $("startTxt").textContent = allDone ? "Practise again" : S.done[u.id] ? "Practise" : "Start lesson";
   const dn = due().length;
   $("reviewBtn").textContent = `Review (${dn})`;
   $("reviewBtn").disabled = dn === 0;
 
   $("path").innerHTML = UNITS.map((x, i) => {
     const lock = !unlocked(i), done = S.done[x.id];
-    const ic = x.pool[0].kana.slice(0, 1);
-    return `<button class="unit ${done ? "done" : ""} ${lock ? "locked" : ""}" data-i="${i}" ${lock ? 'aria-disabled="true"' : ""}>
-      <div class="ic brush">${ic}</div><div><b>${x.t}</b><span class="jp">${x.s}</span></div><em>${done ? "Done" : lock ? "Locked" : "Go"}</em></button>`;
+    const st = lock ? `<span class="st">${ICON("lock")}</span>` : done ? `<span class="st done">${ICON("tick")}</span>` : `<span class="st go">${ICON("arrow")}</span>`;
+    return `<button class="unit ${x.id[0]} ${lock ? "locked" : ""}" data-i="${i}" ${lock ? 'aria-disabled="true"' : ""}>
+      <span class="kc">${x.pool[0].kana.slice(0, 1)}</span><span><b>${x.t}</b><small>${x.s}</small></span>${st}</button>`;
   }).join("");
 
   renderChart();
@@ -74,11 +88,11 @@ function render() {
   $("sBest").textContent = S.best;
   $("soundSwitch").setAttribute("aria-checked", String(!S.mute));
   $("autoSwitch").setAttribute("aria-checked", String(S.auto));
+  applyTheme();
 }
 
 function renderChart() {
   const set = chartSet === "h" ? HIRA : KATA;
-  // Lay out the gojūon grid: や and わ rows have gaps
   const cells = [];
   set.forEach((c) => {
     if (c.r === "yu" || c.r === "yo") cells.push(null);
@@ -86,40 +100,50 @@ function renderChart() {
     cells.push(c);
   });
   $("chart").innerHTML = cells.map((c) => c
-    ? `<button class="cell ${S.srs[c.k] && S.srs[c.k].box > 0 ? "known" : ""}" data-k="${c.k}" aria-label="${c.k} ${c.r}"><b class="brush">${c.k}</b><span>${c.r}</span></button>`
+    ? `<button class="cell ${S.srs[c.k] && S.srs[c.k].box > 0 ? "known" : ""}" data-k="${c.k}" aria-label="${c.k}, ${c.r}"><b>${c.k}</b><span>${c.r}</span></button>`
     : '<div class="cell blank"></div>').join("");
 }
 
 // ---------- lesson engine ----------
+// A lesson is a list of steps: {teach: item} introduces a new letter, {it, t} asks a question.
 let Q = [], qi = 0, cur = null, picked = null, answered = false, unitIdx = -1, mistakes = 0;
 
-function makeQs(pool, n) {
-  const out = [], base = shuffle(pool.slice());
-  while (out.length < n) { for (const it of base) { if (out.length >= n) break; out.push(it); } shuffle(base); }
-  return out.map((it, i) => {
-    const types = it.kind === "word" ? ["k2m", "m2k", "k2m"] : ["k2r", "r2k", "type"];
-    const t = i < pool.length && it.kind === "kana" ? (i % 2 ? "r2k" : "k2r") : types[(Math.random() * types.length) | 0];
-    return { it, t };
-  });
+function quizFor(it, i) {
+  const types = it.kind === "word" ? ["k2m", "m2k"] : ["k2r", "r2k", "type"];
+  return { it, t: i === undefined ? types[(Math.random() * types.length) | 0] : types[i % (it.kind === "word" ? 2 : 2)] };
 }
-function distract(it, field, pool) {
-  const src = (pool.length >= 4 ? pool : Object.values(ALL).filter((x) => x.kind === it.kind)).filter((x) => x[field] !== it[field]);
+function buildLesson(u) {
+  const fresh = u.pool.filter((p) => !S.seen[p.key] && !S.srs[p.key]);
+  const steps = [];
+  // Teach new letters two at a time, each pair followed by a quick check
+  for (let i = 0; i < fresh.length; i += 2) {
+    const pair = fresh.slice(i, i + 2);
+    pair.forEach((it) => steps.push({ teach: it }));
+    pair.forEach((it) => steps.push(quizFor(it, 0)));
+    if (pair.length === 2) steps.push(quizFor(pair[(Math.random() * 2) | 0], 1));
+  }
+  // Then a mixed round over the whole lesson
+  const mix = shuffle(u.pool.slice()).slice(0, fresh.length ? 6 : 10);
+  mix.forEach((it) => steps.push(quizFor(it)));
+  return steps;
+}
+function poolFor(it) {
+  const base = unitIdx >= 0 ? UNITS[unitIdx].pool : Object.values(ALL).filter((x) => x.kind === it.kind);
+  // Prefer distractors you've already met, so options aren't strangers
+  const met = base.filter((p) => S.seen[p.key] || S.srs[p.key]);
+  return met.length >= 4 ? met : base.length >= 4 ? base : Object.values(ALL).filter((x) => x.kind === it.kind);
+}
+function distract(it, field) {
+  const src = poolFor(it).filter((x) => x[field] !== it[field]);
   return shuffle([it, ...shuffle(src.slice()).slice(0, 3)]);
 }
-function startLesson(i) {
-  unitIdx = i;
-  const u = UNITS[i];
-  Q = makeQs(u.pool, u.words ? 10 : Math.max(12, u.pool.length + 4));
-  begin();
-}
+
+function startLesson(i) { unitIdx = i; Q = buildLesson(UNITS[i]); begin(); }
 function startReview() {
   const keys = shuffle(due()).slice(0, 12);
   if (!keys.length) return;
   unitIdx = -1;
-  Q = keys.map((k) => {
-    const it = ALL[k], ts = it.kind === "word" ? ["k2m", "m2k"] : ["k2r", "r2k", "type"];
-    return { it, t: ts[(Math.random() * ts.length) | 0] };
-  });
+  Q = keys.map((k) => quizFor(ALL[k]));
   begin();
 }
 function begin() {
@@ -130,38 +154,64 @@ function begin() {
   show();
 }
 
+function setBar(state, msg, btn, enabled) {
+  $("checkBar").className = `check ${state}`;
+  $("msg").textContent = msg;
+  $("checkTxt").textContent = btn;
+  $("checkBtn").disabled = !enabled;
+}
+
+function showTeach(it) {
+  S.seen[it.key] = 1; persist();
+  const k = kindOf(it);
+  const label = it.kind === "word" ? "new word · あたらしいことば" : `new letter · ${TAG[k]}`;
+  const body = it.kind === "word"
+    ? `<div class="q word">${it.kana}</div><div class="rom" style="font-size:30px">${it.r}</div><p class="how">means “${it.m}”</p>`
+    : `<div class="sq"><div class="q">${it.kana}</div></div><div class="rom">${it.r}</div><p class="how">Say it: ${sayHint(it.r)}</p>
+       <div class="mem"><b>memory hint</b>${HINT[it.kana] || ""}</div>`;
+  $("lbody").innerHTML = `<div class="teach"><span class="newchip">${label}</span>${body}
+    <button class="listen" id="listenBtn">${ICON("speaker")} Hear it again</button></div>`;
+  $("listenBtn").onclick = () => speak(it.kana);
+  setTimeout(() => speak(it.kana), 350);
+  setBar("", "", "Got it", true);
+  answered = true;
+}
+
 function show() {
   cur = Q[qi]; picked = null; answered = false;
   $("progBar").style.width = `${(100 * qi) / Q.length}%`;
-  const it = cur.it, t = cur.t;
-  const pool = unitIdx >= 0 ? UNITS[unitIdx].pool : Object.values(ALL).filter((x) => x.kind === it.kind);
-  // Every question card has a speaker that reads the kana/word aloud.
-  const sayBtn = `<button class="say" id="sayBtn" aria-label="Hear pronunciation">${SPEAKER}</button>`;
+  if (cur.teach) { showTeach(cur.teach); return; }
+  const it = cur.it, t = cur.t, k = kindOf(it);
+  const sayBtn = `<button class="say" id="sayBtn" aria-label="Hear pronunciation">${ICON("speaker")}</button>`;
   let html = "", opts = [];
   if (t === "k2r") {
-    html = `<div class="ask">What sound is this?</div><div class="card">${sayBtn}<div class="sq"><div class="q brush">${it.kana}</div></div></div>`;
-    opts = distract(it, "r", pool).map((o) => ({ v: o.r, l: o.r, c: "" }));
+    html = `<p class="ask">What sound is this?</p><div class="card ${k}">${sayBtn}<div class="sq"><div class="q">${it.kana}</div></div></div>`;
+    opts = distract(it, "r").map((o) => ({ v: o.r, l: o.r, c: "" }));
   } else if (t === "r2k") {
-    html = `<div class="ask">Pick the kana for this sound</div><div class="card">${sayBtn}<div class="q latin">${it.r}</div></div>`;
-    opts = distract(it, "kana", pool).map((o) => ({ v: o.kana, l: o.kana, c: "jp" }));
+    html = `<p class="ask">Which letter says this?</p><div class="card ${k}">${sayBtn}<div class="q latin">${it.r}</div></div>`;
+    opts = distract(it, "kana").map((o) => ({ v: o.kana, l: o.kana, c: "jp" }));
   } else if (t === "k2m") {
-    html = `<div class="ask">What does this mean?</div><div class="card">${sayBtn}<div class="q word brush">${it.kana}</div><div class="sub">${it.r}</div></div>`;
-    opts = distract(it, "m", pool).map((o) => ({ v: o.m, l: o.m, c: "" }));
+    html = `<p class="ask">What does this mean?</p><div class="card w">${sayBtn}<div class="q word">${it.kana}</div><div class="sub">${it.r}</div></div>`;
+    opts = distract(it, "m").map((o) => ({ v: o.m, l: o.m, c: "" }));
   } else if (t === "m2k") {
-    html = `<div class="ask">How do you write this?</div><div class="card">${sayBtn}<div class="q latin">${it.m}</div></div>`;
-    opts = distract(it, "kana", pool).map((o) => ({ v: o.kana, l: o.kana, c: "jp" }));
+    html = `<p class="ask">How do you write this?</p><div class="card w">${sayBtn}<div class="q latin">${it.m}</div></div>`;
+    opts = distract(it, "kana").map((o) => ({ v: o.kana, l: o.kana, c: "jp" }));
   } else {
-    html = `<div class="ask">Type the sound in English letters</div><div class="card">${sayBtn}<div class="sq"><div class="q brush">${it.kana}</div></div></div>
+    html = `<p class="ask">Type the sound in English letters</p><div class="card ${k}">${sayBtn}<div class="sq"><div class="q">${it.kana}</div></div></div>
       <input class="type" id="typeIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. ka" aria-label="Your answer">`;
   }
   if (opts.length) html += `<div class="opts">${opts.map((o) => `<button class="opt ${o.c}" data-v="${o.v}">${o.l}</button>`).join("")}</div>`;
+  html += `<button class="peek" id="peekBtn">Need a hint?</button><div id="peekBox"></div>`;
   $("lbody").innerHTML = html;
-  $("checkBar").className = "check";
-  $("msg").textContent = "";
-  $("checkBtn").textContent = "Check";
-  $("checkBtn").disabled = true;
+  setBar("", "", "Check", false);
 
   $("sayBtn").onclick = () => { pulseSay(); speak(it.kana); };
+  $("peekBtn").onclick = () => {
+    const tip = it.kind === "word" ? `It's read “${it.r}”.` : `${HINT[it.kana] || ""} Say it: ${sayHint(it.r)}.`;
+    $("peekBox").innerHTML = `<div class="peekBox"></div>`;
+    $("peekBox").firstChild.textContent = tip;
+    $("peekBtn").hidden = true;
+  };
   if (t === "type") {
     const inp = $("typeIn");
     inp.focus();
@@ -171,7 +221,7 @@ function show() {
 }
 function pulseSay() {
   const b = $("sayBtn"); if (!b) return;
-  b.classList.add("playing"); setTimeout(() => b.classList.remove("playing"), 900);
+  b.classList.remove("playing"); void b.offsetWidth; b.classList.add("playing");
 }
 
 function isRight() {
@@ -190,6 +240,7 @@ function srsMark(key, ok) {
 }
 
 function check() {
+  if (cur.teach) { next(); return; }
   if (!answered) {
     answered = true;
     const ok = isRight();
@@ -204,21 +255,22 @@ function check() {
     if ($("typeIn")) $("typeIn").disabled = true;
     if (ok) {
       sfx("right");
-      $("checkBar").className = "check good";
-      $("msg").textContent = ["Great!", "Nice one!", "Correct!", "すごい！"][(Math.random() * 4) | 0];
+      setBar("good", ["Great!", "Nice one!", "Correct!", "すごい！"][(Math.random() * 4) | 0], "Continue", true);
     } else {
       sfx("wrong"); haptic("wrong");
       mistakes++;
       Q.push({ it: cur.it, t: cur.t });
-      $("checkBar").className = "check bad";
-      $("msg").textContent = `Answer: ${ans}${cur.it.m && cur.t !== "k2m" ? ` (${cur.it.m})` : ""}`;
+      const extra = cur.it.kind === "kana" ? ` · ${cur.it.kana} = ${cur.it.r}` : cur.t !== "k2m" ? ` (${cur.it.m})` : "";
+      setBar("bad", `Answer: ${ans}${extra}`, "Continue", true);
     }
-    if (S.auto) setTimeout(() => { pulseSay(); speak(cur.it.kana); }, ok ? 450 : 250);
-    $("checkBtn").textContent = "Continue";
-    $("checkBtn").disabled = false;
+    const said = cur.it.kana;
+    if (S.auto) setTimeout(() => { if (lessonOpen()) { pulseSay(); speak(said); } }, ok ? 450 : 250);
     persist();
     return;
   }
+  next();
+}
+function next() {
   qi++;
   if (qi < Q.length) show(); else finish();
 }
@@ -239,13 +291,12 @@ function finish() {
   persist();
   sfx("done"); haptic("done");
   setTimeout(() => sfx("stamp"), 380);
-  $("lbody").innerHTML = `<div class="end"><div class="hanko pop">${perfect ? "満点" : "合格"}</div>
-    <h2>${perfect ? "Perfect lesson!" : "Lesson complete!"}</h2>
-    <p>+${earned} XP · ${S.streak}-day streak · ${Math.min(S.todayXp, GOAL)}/${GOAL} today</p></div>`;
-  $("checkBar").className = "check good";
-  $("msg").textContent = perfect ? "No mistakes. 素晴らしい！" : "Mistakes go into your reviews.";
-  $("checkBtn").textContent = "Done";
-  $("checkBtn").disabled = false;
+  $("lbody").innerHTML = `<div class="end">
+    <div class="pal"><svg><use href="#blob"/></svg><span class="eye"></span><span class="eye"></span></div>
+    <span class="medal pop">${perfect ? "満点 · perfect!" : "合格 · passed!"}</span>
+    <h2>${perfect ? "No mistakes!" : "Lesson complete!"}</h2>
+    <p>+${earned} XP · ${S.streak}-day streak · ${Math.min(S.todayXp, GOAL)}/${GOAL} XP today</p></div>`;
+  setBar("good", perfect ? "すばらしい！ Brilliant." : "Mistakes go into your reviews.", "Done", true);
   $("checkBtn").onclick = close;
 }
 
@@ -278,14 +329,20 @@ $("path").addEventListener("click", (e) => {
   const i = +b.dataset.i;
   if (unlocked(i)) startLesson(i);
 });
-document.querySelectorAll(".tab").forEach((tb) => tb.addEventListener("click", () => {
+$("chartTabs").addEventListener("click", (e) => {
+  const tb = e.target.closest("button"); if (!tb) return;
   chartSet = tb.dataset.chart;
-  document.querySelectorAll(".tab").forEach((x) => { x.classList.toggle("on", x === tb); x.setAttribute("aria-selected", String(x === tb)); });
+  $("chartTabs").querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === tb); x.setAttribute("aria-selected", String(x === tb)); });
   renderChart();
-}));
+});
 $("chart").addEventListener("click", (e) => {
   const c = e.target.closest(".cell[data-k]");
   if (c) { haptic("tap"); speak(c.dataset.k); }
+});
+$("themeBtn").onclick = () => { S.theme = isDark() ? "light" : "dark"; persist(); applyTheme(); };
+$("themeSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.theme = b.dataset.t; persist(); applyTheme();
 });
 $("soundSwitch").onclick = () => { S.mute = !S.mute; persist(); render(); if (!S.mute) sfx("right"); };
 $("autoSwitch").onclick = () => { S.auto = !S.auto; persist(); render(); };
@@ -294,7 +351,7 @@ $("installVoice").onclick = openVoiceInstall;
 $("resetBtn").onclick = () => $("dlg").classList.add("on");
 $("noReset").onclick = () => $("dlg").classList.remove("on");
 $("yesReset").onclick = () => {
-  const keep = { mute: S.mute, auto: S.auto };
+  const keep = { mute: S.mute, auto: S.auto, theme: S.theme };
   S = Object.assign(blank(), keep);
   persist();
   $("dlg").classList.remove("on");
@@ -307,7 +364,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !$("typeIn") && !$("checkBtn").disabled) $("checkBtn").click();
 });
 
-// Android hardware back: close the lesson or dialog first, then leave the app
+// Android hardware back: close the dialog or lesson first, then leave the app
 if (Capacitor.isNativePlatform()) {
   App.addListener("backButton", () => {
     if ($("dlg").classList.contains("on")) $("dlg").classList.remove("on");

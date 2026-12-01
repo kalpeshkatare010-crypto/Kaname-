@@ -48,6 +48,120 @@ UNITS.forEach((u) => {
 export const ALL = {};
 UNITS.forEach((u) => u.pool.forEach((p) => (ALL[p.key] = p)));
 
+// ---------- teaching: how it sounds + a memory hint ----------
+const VOWEL = { a: "ah", i: "ee", u: "oo", e: "eh", o: "oh" };
+const VOWEL_EX = { a: "like the 'a' in father", i: "like the 'ee' in see", u: "like the 'oo' in food, but short", e: "like the 'e' in bed", o: "like the 'o' in go" };
+const SPECIAL = {
+  shi: "like 'she'", chi: "like 'chee' in cheese", tsu: "like the 'ts' in cats + 'oo'",
+  fu: "a soft 'foo', blowing gently, lips barely touching", n: "a humming 'n', like the end of 'pen'",
+  wo: "just 'oh' (it's written wo, said o)", ra: "between 'ra' and 'la', a quick tongue tap",
+  ri: "between 'ree' and 'lee', a quick tongue tap", ru: "between 'roo' and 'loo', a quick tongue tap",
+  re: "between 'reh' and 'leh', a quick tongue tap", ro: "between 'roh' and 'loh', a quick tongue tap"
+};
+export function sayHint(r) {
+  if (SPECIAL[r]) return SPECIAL[r];
+  if (VOWEL[r]) return VOWEL_EX[r];
+  const c = r.slice(0, -1), v = r.slice(-1);
+  return `${c} + ${VOWEL[v]} → "${c}${VOWEL[v]}"`;
+}
+
+export const HINT = {
+  // hiragana
+  "あ": "An apple with a stick pushed through it: 'a' for apple.",
+  "い": "Two eels swimming side by side: 'ee'.",
+  "う": "Someone bent over holding their stomach: 'oo', that hurts.",
+  "え": "A ninja doing a high kick and shouting 'eh!'",
+  "お": "Like あ but with a ball flying off: 'oh!' a ball.",
+  "か": "A karate chop with an extra slash: 'ka'rate.",
+  "き": "A key with two teeth: 'key'.",
+  "く": "A cuckoo's open beak: 'ku'.",
+  "け": "A keg standing next to a post: 'ke'g.",
+  "こ": "Two worms coiled up: 'co'il.",
+  "さ": "A samurai's sword crossing a curve: 'sa'murai.",
+  "し": "A fishing hook: 'she' caught a fish.",
+  "す": "A rope swing with a loop: 'su'ing on it.",
+  "せ": "A mouth showing one tooth, about to 'say' something.",
+  "そ": "A zigzag stitch: 'sew'.",
+  "た": "Looks like the letters t and a: 'ta'.",
+  "ち": "A backwards 5 doing a 'chee'rleader pose.",
+  "つ": "A single big wave: 'tsu'nami.",
+  "て": "An arm holding a 'te'lescope.",
+  "と": "A 'toe' with a splinter stuck in it.",
+  "な": "A cross with a knot tied below it: 'na' (knot).",
+  "に": "A 'knee' next to two short lines.",
+  "ぬ": "Twisted 'noo'dles on a fork.",
+  "ね": "A cat curling its tail: 'ne'ko means cat.",
+  "の": "A 'no entry' swirl: 'no'.",
+  "は": "A laughing face: 'ha!'",
+  "ひ": "A big grin: 'hee hee'.",
+  "ふ": "Mount 'Fu'ji with a few drops around it.",
+  "へ": "A little hill: 'hey', let's climb it.",
+  "ほ": "Like は with an extra roof line: a 'ho'use.",
+  "ま": "'Ma'ma carrying a tall stack of plates.",
+  "み": "Looks like the number 21: 'me' at twenty-one.",
+  "む": "A cow with a curly tail: 'moo'.",
+  "め": "An eye with a lash: 'me' means eye in Japanese.",
+  "も": "A fish hook with 'mo're bait.",
+  "や": "A 'ya'k with horns.",
+  "ゆ": "A 'u'nique fish swimming: 'you'.",
+  "よ": "A 'yo'-yo hanging on a string.",
+  "ら": "A 'ra'bbit with one ear up.",
+  "り": "Two 'ree'ds by a river.",
+  "る": "A 'roo'te with a loop at the end.",
+  "れ": "Someone kneeling to 're'st.",
+  "ろ": "Like る but the 'ro'ad has no loop.",
+  "わ": "A 'wa'sp folding its wing.",
+  "を": "Someone tripping over: 'whoa!'",
+  "ん": "Looks like a handwritten 'n'.",
+  // katakana
+  "ア": "An 'a'xe.",
+  "イ": "An 'ea'gle's beak and neck: 'ee'.",
+  "ウ": "A hut with an antenna: 'oo', nice signal.",
+  "エ": "An 'e'levator shaft (like a capital I).",
+  "オ": "An 'o'pera singer with arms wide: 'oh!'",
+  "カ": "Same shape as か, minus the extra cut: 'ka'.",
+  "キ": "A 'key' with two teeth, all straight lines.",
+  "ク": "A cook's chopping knife: 'ku'.",
+  "ケ": "A 'ke'g on its side.",
+  "コ": "A 'co'rner of a box.",
+  "サ": "A 'sa'ddle on two posts.",
+  "シ": "A smiling face: two eyes and a mouth going UP: 'she' smiles.",
+  "ス": "A 'su'mo wrestler squatting.",
+  "セ": "Looks like せ, just straighter: 'se'.",
+  "ソ": "A needle 'sew'ing DOWNWARD: two short lines and a long one going down.",
+  "タ": "Like ク with a bar inside: a 'ta'ble knife.",
+  "チ": "A 'chee'rleader holding a pompom.",
+  "ツ": "Two drops and a wave falling DOWN: 'tsu'nami.",
+  "テ": "A 'te'lephone pole.",
+  "ト": "A 'to'tem pole with one branch.",
+  "ナ": "A cross leaning over like a 'na'p: 'na'.",
+  "ニ": "Two lines, like two 'knee's.",
+  "ヌ": "Chopsticks crossing in 'noo'dles.",
+  "ネ": "A 'ne'cklace pendant hanging down.",
+  "ノ": "A single slash: 'no'.",
+  "ハ": "Two lines laughing: 'ha'.",
+  "ヒ": "A 'hee'l of a shoe.",
+  "フ": "A hook: 'foo'.",
+  "ヘ": "Same as へ: a little hill, 'hey'.",
+  "ホ": "A 'ho'ly cross with two side marks.",
+  "マ": "'Ma'ma's handbag.",
+  "ミ": "Three lines: 'me', 'me', 'me'.",
+  "ム": "A cow's head saying 'moo'.",
+  "メ": "A big X: 'meh', crossed out.",
+  "モ": "Like テ with 'mo're on it.",
+  "ヤ": "A 'ya'k horn.",
+  "ユ": "A 'U'-turn: 'you'.",
+  "ヨ": "A 'yo'-yo seen from the side (like a backwards E).",
+  "ラ": "A 'ra'bbit with a flat ear on top.",
+  "リ": "Same as り: two 'ree'ds.",
+  "ル": "Two lines of a 'roo'te splitting.",
+  "レ": "Like a capital L: 're'.",
+  "ロ": "A box-shaped 'ro'ad sign.",
+  "ワ": "A 'wa'ter glass seen from the side.",
+  "ヲ": "Like フ with a bar: 'whoa'.",
+  "ン": "Like ソ but the long stroke goes UP: 'n'."
+};
+
 // Spaced-review intervals in days for boxes 0..5
 export const BOX = [0, 1, 3, 7, 14, 30];
 export const GOAL = 30;

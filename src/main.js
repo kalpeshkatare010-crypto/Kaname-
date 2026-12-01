@@ -4,6 +4,7 @@ import { Haptics, ImpactStyle, NotificationType } from "@capacitor/haptics";
 import { UNITS, ALL, HIRA, KATA, BOX, GOAL, ALT, HINT, sayHint } from "./data.js";
 import { sfx, setMuteSource } from "./sound.js";
 import { initSpeech, speak, onVoice, openVoiceInstall, isNative } from "./speech.js";
+import { blobHTML, Blob, petals } from "./blob.js";
 
 const $ = (id) => document.getElementById(id);
 const STORE = "kaname.v1";
@@ -53,15 +54,20 @@ const ICON = (id) => `<svg><use href="#${id}"/></svg>`;
 
 // ---------- home ----------
 let chartSet = "h";
+let lastXP = null;
+const bump = (el) => { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); };
 function render() {
   if (S.today !== dayStr()) { S.today = dayStr(); S.todayXp = 0; }
   if (S.last !== dayStr() && S.last !== yesterday()) S.streak = 0;
+  if (lastXP !== null && S.xp > lastXP) bump($("xp").parentElement);
+  lastXP = S.xp;
   $("xp").textContent = S.xp;
   $("streak").textContent = S.streak;
 
   const g = Math.min(S.todayXp, GOAL);
   $("goalTxt").textContent = `${g} / ${GOAL}`;
   $("sunFill").style.y = `${90 - (80 * g) / GOAL}px`;
+  $("goalTxt").closest(".goal").classList.toggle("full", g >= GOAL);
   $("goalMsg").textContent = g >= GOAL ? "Sun is full. おつかれさま — well done today!" : `${GOAL - g} XP to fill the sun today.`;
 
   const ni = nextUnit(), u = UNITS[ni];
@@ -78,7 +84,7 @@ function render() {
   $("path").innerHTML = UNITS.map((x, i) => {
     const lock = !unlocked(i), done = S.done[x.id];
     const st = lock ? `<span class="st">${ICON("lock")}</span>` : done ? `<span class="st done">${ICON("tick")}</span>` : `<span class="st go">${ICON("arrow")}</span>`;
-    return `<button class="unit ${x.id[0]} ${lock ? "locked" : ""}" data-i="${i}" ${lock ? 'aria-disabled="true"' : ""}>
+    return `<button class="unit rise ${x.id[0]} ${lock ? "locked" : ""}" style="--d:${120 + i * 45}ms" data-i="${i}" ${lock ? 'aria-disabled="true"' : ""}>
       <span class="kc">${x.pool[0].kana.slice(0, 1)}</span><span><b>${x.t}</b><small>${x.s}</small></span>${st}</button>`;
   }).join("");
 
@@ -169,8 +175,10 @@ function showTeach(it) {
     ? `<div class="q word">${it.kana}</div><div class="rom" style="font-size:30px">${it.r}</div><p class="how">means “${it.m}”</p>`
     : `<div class="sq"><div class="q">${it.kana}</div></div><div class="rom">${it.r}</div><p class="how">Say it: ${sayHint(it.r)}</p>
        <div class="mem"><b>memory hint</b>${HINT[it.kana] || ""}</div>`;
-  $("lbody").innerHTML = `<div class="teach"><span class="newchip">${label}</span>${body}
-    <button class="listen" id="listenBtn">${ICON("speaker")} Hear it again</button></div>`;
+  $("lbody").innerHTML = `<div class="step"><div class="teach">${blobHTML("tkc")}<span class="newchip">${label}</span>${body}
+    <button class="listen" id="listenBtn">${ICON("speaker")} Hear it again</button></div></div>`;
+  const tb = new Blob($("lbody").querySelector(".tkc"));
+  setTimeout(() => tb.mood("hop", 700), 250);
   $("listenBtn").onclick = () => speak(it.kana);
   setTimeout(() => speak(it.kana), 350);
   setBar("", "", "Got it", true);
@@ -202,7 +210,7 @@ function show() {
   }
   if (opts.length) html += `<div class="opts">${opts.map((o) => `<button class="opt ${o.c}" data-v="${o.v}">${o.l}</button>`).join("")}</div>`;
   html += `<button class="peek" id="peekBtn">Need a hint?</button><div id="peekBox"></div>`;
-  $("lbody").innerHTML = html;
+  $("lbody").innerHTML = `<div class="step">${html}</div>`;
   setBar("", "", "Check", false);
 
   $("sayBtn").onclick = () => { pulseSay(); speak(it.kana); };
@@ -252,16 +260,18 @@ function check() {
       if (b.dataset.v === ans) b.classList.add("right");
       else if (b.dataset.v === picked) b.classList.add("wrong");
     });
-    if ($("typeIn")) $("typeIn").disabled = true;
+    if ($("typeIn")) { $("typeIn").disabled = true; if (!ok) $("typeIn").classList.add("wrong"); }
     if (ok) {
       sfx("right");
+      faceBlob.mood("happy", 900);
       setBar("good", ["Great!", "Nice one!", "Correct!", "すごい！"][(Math.random() * 4) | 0], "Continue", true);
     } else {
       sfx("wrong"); haptic("wrong");
+      faceBlob.mood("sad", 1200);
       mistakes++;
       Q.push({ it: cur.it, t: cur.t });
-      const extra = cur.it.kind === "kana" ? ` · ${cur.it.kana} = ${cur.it.r}` : cur.t !== "k2m" ? ` (${cur.it.m})` : "";
-      setBar("bad", `Answer: ${ans}${extra}`, "Continue", true);
+      const msg = cur.it.kind === "kana" ? `Answer: ${cur.it.kana} = ${cur.it.r}` : `Answer: ${ans}${cur.t !== "k2m" ? ` (${cur.it.m})` : ""}`;
+      setBar("bad", msg, "Continue", true);
     }
     const said = cur.it.kana;
     if (S.auto) setTimeout(() => { if (lessonOpen()) { pulseSay(); speak(said); } }, ok ? 450 : 250);
@@ -291,12 +301,17 @@ function finish() {
   persist();
   sfx("done"); haptic("done");
   setTimeout(() => sfx("stamp"), 380);
-  $("lbody").innerHTML = `<div class="end">
-    <div class="pal"><svg><use href="#blob"/></svg><span class="eye"></span><span class="eye"></span></div>
+  $("lbody").innerHTML = `<div class="step end">
+    ${blobHTML("endkc")}
+    <span class="xpfly">+${earned} XP</span>
     <span class="medal pop">${perfect ? "満点 · perfect!" : "合格 · passed!"}</span>
     <h2>${perfect ? "No mistakes!" : "Lesson complete!"}</h2>
     <p>+${earned} XP · ${S.streak}-day streak · ${Math.min(S.todayXp, GOAL)}/${GOAL} XP today</p></div>`;
   setBar("good", perfect ? "すばらしい！ Brilliant." : "Mistakes go into your reviews.", "Done", true);
+  faceBlob.mood("happy", 0);
+  const eb = new Blob($("lbody").querySelector(".endkc"), { idle: false });
+  eb.mood("dance", 2800);
+  setTimeout(() => petals(perfect ? 48 : 30), 150);
   $("checkBtn").onclick = close;
 }
 
@@ -328,6 +343,7 @@ $("path").addEventListener("click", (e) => {
   if (!b) return;
   const i = +b.dataset.i;
   if (unlocked(i)) startLesson(i);
+  else { b.classList.remove("rise", "nope"); void b.offsetWidth; b.classList.add("nope"); haptic("wrong"); }
 });
 $("chartTabs").addEventListener("click", (e) => {
   const tb = e.target.closest("button"); if (!tb) return;
@@ -337,9 +353,12 @@ $("chartTabs").addEventListener("click", (e) => {
 });
 $("chart").addEventListener("click", (e) => {
   const c = e.target.closest(".cell[data-k]");
-  if (c) { haptic("tap"); speak(c.dataset.k); }
+  if (c) { haptic("tap"); speak(c.dataset.k); c.classList.remove("ping"); void c.offsetWidth; c.classList.add("ping"); }
 });
-$("themeBtn").onclick = () => { S.theme = isDark() ? "light" : "dark"; persist(); applyTheme(); };
+$("themeBtn").onclick = () => {
+  S.theme = isDark() ? "light" : "dark"; persist(); applyTheme();
+  const ic = $("themeBtn").querySelector("svg"); ic.classList.remove("themeSpin"); void ic.getBoundingClientRect(); ic.classList.add("themeSpin");
+};
 $("themeSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   S.theme = b.dataset.t; persist(); applyTheme();
@@ -372,6 +391,24 @@ if (Capacitor.isNativePlatform()) {
     else App.exitApp();
   });
 }
+
+// ---------- Kana-chan ----------
+$("heroBlob").outerHTML = blobHTML("herokc");
+const heroBlob = new Blob(document.querySelector(".herokc"));
+$("faceSlot").outerHTML = blobHTML("fkc");
+const faceBlob = new Blob(document.querySelector(".fkc"), { idle: false });
+const LINES = ["がんばって！", "よし！", "いっしょに！", "こんにちは！", "すごい！", "ファイト！"];
+let taps = 0, bubbleT = 0;
+document.querySelector(".herokc").addEventListener("click", () => {
+  taps++;
+  if (taps % 4 === 0) heroBlob.mood("dance", 1800); else heroBlob.mood("tap", 600);
+  sfx("boing"); haptic("tap");
+  const line = LINES[(Math.random() * LINES.length) | 0];
+  const b = $("bubble");
+  b.textContent = line; b.classList.add("on");
+  clearTimeout(bubbleT); bubbleT = setTimeout(() => b.classList.remove("on"), 1500);
+  speak(line);
+});
 
 // ---------- voice status ----------
 onVoice((v) => {

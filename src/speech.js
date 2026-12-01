@@ -62,23 +62,36 @@ function initWeb() {
 
 export function initSpeech() { native ? initNative() : initWeb(); }
 
+// Calm, complete pronunciation:
+// - a trailing "。" makes the voice finish with a natural falling tone instead of stopping dead
+// - a slower rate and natural pitch keep it relaxed
+// - repeated taps on the same text don't restart it mid-word
+let lastText = "", lastAt = 0;
+const RATE = { native: 0.72, web: 0.78 };
+const shape = (t) => (/[。！？!?.]$/.test(t) ? t : `${t}。`);
+
 export async function speak(text) {
-  const pitch = state.female ? 1 : 1.25;
+  const now = Date.now();
+  if (text === lastText && now - lastAt < 700) return;
+  lastText = text; lastAt = now;
+  const pitch = state.female ? 1 : 1.18;
+  const line = shape(text);
   if (native) {
     try {
       await TextToSpeech.stop();
-      const opts = { text, lang: "ja-JP", rate: 0.8, pitch, volume: 1, category: "playback" };
+      const opts = { text: line, lang: "ja-JP", rate: RATE.native, pitch, volume: 1, category: "playback" };
       if (state.index >= 0) opts.voice = state.index;
       await TextToSpeech.speak(opts);
     } catch { /* ignore */ }
     return;
   }
   try {
-    const u = new SpeechSynthesisUtterance(text);
-    if (state.voice) { u.voice = state.voice; u.lang = state.voice.lang; } else u.lang = "ja-JP";
-    u.rate = 0.8; u.pitch = pitch;
     speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+    const u = new SpeechSynthesisUtterance(line);
+    if (state.voice) { u.voice = state.voice; u.lang = state.voice.lang; } else u.lang = "ja-JP";
+    u.rate = RATE.web; u.pitch = pitch; u.volume = 1;
+    // Chrome can drop an utterance queued in the same tick as cancel(); give it a beat
+    setTimeout(() => { try { speechSynthesis.speak(u); } catch { /* ignore */ } }, 60);
   } catch { /* ignore */ }
 }
 

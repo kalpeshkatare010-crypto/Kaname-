@@ -10,7 +10,8 @@
 - 13 lessons: all hiragana, all katakana, first words, lab words and katakana loanwords
 - Three question types: read the kana, pick the kana, type the sound
 - Teaches every new letter first: how to say it, a memory hint and audio, then quizzes you on it
-- XP, a daily goal (a red sun that fills up), day streaks, and Kana-chan the blob mascot
+- XP, a daily goal (a red sun that fills up), day streaks, and Kana-chan: an animated blob mascot that follows your finger, jumps when you are right, droops when you are wrong and dances when you finish
+- Smooth animations throughout, plus sakura petals when you finish a lesson
 - Light and dark themes (or follow your phone)
 - Spaced review: mistakes come back sooner, known kana come back later
 - Kana chart: tap any character to hear it

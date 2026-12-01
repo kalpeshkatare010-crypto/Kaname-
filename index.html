@@ -41,10 +41,10 @@
 </header>
 
 <main class="wrap">
-  <section class="hero">
+  <section class="hero rise">
     <div class="heroArt" aria-hidden="true">
       <svg class="b2"><use href="#blob2"/></svg>
-      <div class="pal"><svg><use href="#blob"/></svg><span class="eye"></span><span class="eye"></span></div>
+      <span class="bubble" id="bubble">がんばって！</span><div id="heroBlob"></div>
       <span class="bigk" id="hero">あ</span>
     </div>
     <p class="label">today · きょう</p>
@@ -60,7 +60,7 @@
     </div>
   </section>
 
-  <section class="goal">
+  <section class="goal rise" style="--d:80ms">
     <div class="sunbox" aria-hidden="true">
       <svg viewBox="0 0 100 100"><defs><clipPath id="sunClip"><circle cx="50" cy="50" r="40"/></clipPath></defs>
         <circle cx="50" cy="50" r="40" class="sunBack"/>
@@ -75,10 +75,10 @@
     <span class="vk" aria-hidden="true">今日</span>
   </section>
 
-  <div class="sec"><p class="label">lessons · レッスン</p><span></span></div>
+  <div class="sec rise" style="--d:140ms"><p class="label">lessons · レッスン</p><span></span></div>
   <div class="path" id="path"></div>
 
-  <div class="sec"><p class="label">kana chart · ごじゅうおん</p><span></span></div>
+  <div class="sec rise" style="--d:140ms"><p class="label">kana chart · ごじゅうおん</p><span></span></div>
   <div class="seg" role="tablist" id="chartTabs">
     <button class="on" data-chart="h" role="tab" aria-selected="true">ひらがな Hiragana</button>
     <button data-chart="k" role="tab" aria-selected="false">カタカナ Katakana</button>
@@ -86,15 +86,15 @@
   <p class="hint">Tap any letter to hear it. Letters you know turn green.</p>
   <div class="chart" id="chart"></div>
 
-  <div class="sec"><p class="label">your record · きろく</p><span></span></div>
-  <div class="stats">
+  <div class="sec rise" style="--d:140ms"><p class="label">your record · きろく</p><span></span></div>
+  <div class="stats rise">
     <div class="stat y"><b id="sLearned">0</b><span>letters &amp; words</span></div>
     <div class="stat m"><b id="sAcc">–</b><span>accuracy</span></div>
     <div class="stat p"><b id="sBest">0</b><span>best streak</span></div>
   </div>
 
-  <div class="sec"><p class="label">settings · せってい</p><span></span></div>
-  <div class="panel">
+  <div class="sec rise" style="--d:140ms"><p class="label">settings · せってい</p><span></span></div>
+  <div class="panel rise">
     <div class="setRow">
       <div><b>Theme</b><span>Light, dark, or match your phone</span></div>
       <div class="seg small" id="themeSeg">
@@ -134,7 +134,7 @@
   <div class="lbody" id="lbody"></div>
   <div class="check" id="checkBar">
     <div class="in">
-      <div class="fb"><span class="face" id="face"><svg><use href="#blob"/></svg><i></i><i></i></span><div class="msg" id="msg"></div></div>
+      <div class="fb"><span id="faceSlot"></span><div class="msg" id="msg"></div></div>
       <button class="cta wide" id="checkBtn" disabled><span id="checkTxt">Check</span><i><svg><use href="#arrow"/></svg></i></button>
     </div>
   </div>
